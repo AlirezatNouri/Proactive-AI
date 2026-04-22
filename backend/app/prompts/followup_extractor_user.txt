@@ -1,0 +1,7 @@
+Current time: {now_iso}
+User timezone: {user_timezone}
+
+Analyze this message and decide whether to schedule a follow-up.
+
+Message:
+{message}

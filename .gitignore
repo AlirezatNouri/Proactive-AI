@@ -1,0 +1,15 @@
+.env
+.env.*
+.codex/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+build/
+backend/app.db
+*.pyc
+*.pyo
+*.pyd
+*.log

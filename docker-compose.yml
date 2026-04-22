@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: followup_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/followup_db
+      FRONTEND_ORIGIN: http://localhost:5173
+      QUIET_HOURS_START: 22
+      QUIET_HOURS_END: 8
+      MAX_FOLLOWUPS_PER_WEEK: 3
+      SCHEDULER_INTERVAL_SECONDS: 60
+      FOLLOWUP_LLM_MODEL: ${FOLLOWUP_LLM_MODEL:-gpt-4o-mini}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  scheduler:
+    build:
+      context: ./backend
+    command: ["python", "-m", "app.run_scheduler"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/followup_db
+      QUIET_HOURS_START: 22
+      QUIET_HOURS_END: 8
+      MAX_FOLLOWUPS_PER_WEEK: 3
+      SCHEDULER_INTERVAL_SECONDS: 60
+      FOLLOWUP_LLM_MODEL: ${FOLLOWUP_LLM_MODEL:-gpt-4o-mini}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      - db
+
+  notifier:
+    build:
+      context: ./backend
+    command: ["python", "-m", "app.run_notifier"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/followup_db
+      SCHEDULER_INTERVAL_SECONDS: 60
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
